@@ -1,6 +1,8 @@
 # Pokemon Tier Classifier
 
-A PyTorch-based tabular classifier that predicts a Pokemon competitive tier (for example: `lc`, `nu`, `ou`, `pu`, `ru`, `uber`, `uu`, `zu`) from base stats and typing.
+A PyTorch tabular classifier that predicts a Pokemon's competitive tier (for example: `lc`, `nu`, `ou`, `pu`, `ru`, `uber`, `uu`, `zu`) from its base stats and typing.
+
+The model trains on Gen 9 Pokemon data, evaluates on a stratified validation split, and supports interactive predictions from raw stat and type inputs. It uses class-weighted loss, train-only feature scaling, and early stopping to improve performance on imbalanced tier data.
 
 ## What This Project Does
 
@@ -8,7 +10,7 @@ This project trains a neural network on raw Pokemon data and then lets you inter
 
 Current pipeline in `main.py`:
 
-1. Load raw dataset (`processed_pokemon_unscaled.csv` by default).
+1. Load raw dataset (`pokemon_gen9.csv` by default).
 2. Build model features:
    - Numeric stats: `hp`, `atk`, `def`, `spa`, `spd`, `spe`
    - Type one-hot features (supports `type1/type2`, `type_*`, or `is_*` formats)
@@ -24,8 +26,7 @@ Current pipeline in `main.py`:
 
 - `main.py`: Training, evaluation, and interactive inference pipeline.
 - `pokemon_ml.yml`: Conda environment definition.
-- `processed_pokemon_unscaled.csv`: Raw-style dataset used for training.
-- `processed_pokemon.csv`: Previously standardized dataset (kept for reference).
+- `pokemon_gen9.csv`: Raw-style dataset used for training.
 
 ## Environment Setup
 
@@ -50,7 +51,7 @@ What happens when you run it:
 
 ```text
 > python main.py
-Using raw dataset: processed_pokemon_unscaled.csv
+Using raw dataset: pokemon_gen9.csv
 Training on: cuda
 Target column: tier_label
 Epoch [10/150] Loss: 1.3457 ValAcc: 0.561 ValMacroF1: 0.417
@@ -101,7 +102,7 @@ Your raw dataset must include:
   - `type1` and optional `type2`, or
   - one-hot columns prefixed with `type_` or `is_`
 
-For human-readable output labels, if both `tier_label` and `format` exist, the script maps `tier_label -> format` (for example: `0 -> lc`, `5 -> uber`).
+Human-readable output labels are mapped from numeric tier codes to names such as 0 -> `lc` or 5 -> `uber`
 
 ## Current Model
 
@@ -119,32 +120,16 @@ Training details:
 
 ## Example Metrics Snapshot
 
-From a recent run:
-
 - Validation accuracy: about `0.58`
 - Majority baseline: about `0.30`
 - Macro-F1: about `0.47`
 
-This indicates the model is meaningfully better than a majority-class baseline, while still leaving room to improve per-class balance.
+This indicates the model is meaningfully better than a majority-class baseline, while still leaving room to improve.
 
-## Known Limitations
+## Limitations
 
 - Some tiers still have lower recall than others.
 - Single train/validation split can vary run-to-run.
-- Model is currently trained fresh every run (no model persistence yet).
+- Model is trained fresh every run (no model persistence yet).
 
-## Suggested Next Improvements
 
-1. Add model/scaler save+load (`torch.save`/`torch.load`) for fast predict-only mode.
-2. Add CLI flags like `--train-only` and `--predict-only`.
-3. Add cross-validation for more stable performance estimates.
-4. Track experiments and metrics history.
-
-## Why This Is GitHub-Ready
-
-This repo now demonstrates:
-
-- End-to-end ML workflow (data prep -> training -> evaluation -> inference)
-- Practical handling of class imbalance and overfitting
-- Interactive user-facing inference
-- Clear, commented code and reproducible setup
